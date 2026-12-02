@@ -1,0 +1,12 @@
+[project]
+name = "harscope"
+version = "0.1.0"
+description = "HarScope - HAR 파일 성능·오류 분석기 (민감값 마스킹)"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+harscope = "harscope.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
