@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 
 from .parser import HarError, load_har
@@ -27,7 +28,7 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     args = _build_parser().parse_args(argv)
-    if args.top < 1 or args.slow_ms < 0 or args.large_bytes < 0:
+    if args.top < 1 or not math.isfinite(args.slow_ms) or args.slow_ms < 0 or args.large_bytes < 0:
         print("오류: --top 은 1 이상, --slow-ms/--large-bytes 는 0 이상이어야 합니다", file=sys.stderr)
         return 2
     try:

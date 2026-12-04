@@ -64,6 +64,28 @@ class TestParser(unittest.TestCase):
             with self.assertRaises(HarError):
                 parse_har(bad)
 
+    def test_bad_nested_fields_return_cli_input_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "bad.har"
+            for entry, field in [
+                ({"request": []}, "request"),
+                ({"response": "not an object"}, "response"),
+                ({"response": {"content": 42}}, "response.content"),
+                ({"request": {"headers": 42}}, "request.headers"),
+            ]:
+                with self.subTest(field=field):
+                    p.write_text(json.dumps({"log": {"entries": [entry]}}))
+                    code, out, err = run_cli("analyze", str(p), "--format", "json")
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertIn(f"log.entries[0].{field}:", err)
+
+    def test_nonfinite_metrics_and_thresholds_return_input_error(self):
+        with self.assertRaises(HarError):
+            parse_har({"log": {"entries": [{"response": {"status": float("inf")}}]}})
+        code, out, err = run_cli("analyze", str(SHOP), "--slow-ms", "nan", "--format", "json")
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("--slow-ms", err)
+
     def test_load_errors(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "bad.har"
