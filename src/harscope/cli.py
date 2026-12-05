@@ -28,6 +28,7 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     args = _build_parser().parse_args(argv)
+    # 유효한 표시 건수와 문턱값을 먼저 확인한다. 무한대와 NaN은 비교 결과를 왜곡할 수 있다.
     if args.top < 1 or not math.isfinite(args.slow_ms) or args.slow_ms < 0 or args.large_bytes < 0:
         print("오류: --top 은 1 이상, --slow-ms/--large-bytes 는 0 이상이어야 합니다", file=sys.stderr)
         return 2
@@ -36,6 +37,7 @@ def main(argv: list[str] | None = None) -> int:
     except HarError as exc:
         print(f"오류: {exc}", file=sys.stderr)
         return 2
+    # 분석은 로컬 HAR 기록에 한정된다. 실제 요청 재전송 없이 결과를 만들고 심각도 기준으로 종료한다.
     result = analyze(entries, slow_ms=args.slow_ms, large_bytes=args.large_bytes, top=args.top)
     print(render_json(result) if args.format == "json" else render_md(result, args.file), end="\n")
     if args.fail_on != "none" and result["max_severity"] >= SEVERITY[args.fail_on.upper()]:

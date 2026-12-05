@@ -14,6 +14,7 @@ _SENSITIVE_PARAM = re.compile(r"(token|key|secret|passw|auth|sig|session|credent
 def mask_url(url: str) -> str:
     """쿼리의 민감 파라미터 값, userinfo, fragment 를 가린다."""
     try:
+        # 주소 전체를 문자열 치환하지 않고 구조로 분리한다. 주소 표시에 필요 없는 fragment는 내보내지 않는다.
         parts = urlsplit(url)
         netloc = parts.netloc
         if "@" in netloc:
@@ -31,6 +32,7 @@ def mask_url(url: str) -> str:
 def mask_headers(headers) -> dict[str, str]:
     """헤더 목록을 {이름: 값} 으로 바꾸며 민감 헤더 값은 가린다. 같은 이름은 마지막 값."""
     out: dict[str, str] = {}
+    # 헤더 이름은 대소문자를 구분하지 않아야 하므로 조회할 때만 소문자로 정규화한다.
     for name, value in headers:
         out[name] = MASK if name.lower() in SENSITIVE_HEADERS else value
     return out

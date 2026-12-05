@@ -37,6 +37,7 @@ def totals(entries, **kw):
     return analyze(entries, **kw)["rule_totals"]
 
 
+# HAR에 누락값 및 잘못된 자료형이 들어왔을 때 정규화와 입력 오류를 구분하는지 확인한다.
 class TestParser(unittest.TestCase):
     def test_parse_basic_fields(self):
         data = {"log": {"entries": [{
@@ -206,6 +207,7 @@ class TestRules(unittest.TestCase):
         self.assertEqual((r["rule_totals"]["HS001"], r["rule_totals"]["HS003"]), (1, 1))
 
 
+# 탐지 결과를 만들더라도 보고서에 민감값은 포함되지 않아야 한다. 출력 형식별로 이 경계를 점검한다.
 class TestNoSecretsInReports(unittest.TestCase):
     def test_constructed_entry_masked_in_both_formats(self):
         e = mk(url="https://u:pw@a.test/x?token=SECRETVAL&ok=1", status=500,

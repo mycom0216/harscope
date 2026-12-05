@@ -6,10 +6,12 @@ import json
 from .rules import RULES
 
 
+# 규칙이 완성한 결과 스냅샷만 직렬화한다. 원본 HAR 본문이나 요청을 다시 읽지 않는다.
 def render_json(result: dict) -> str:
     return json.dumps(result, ensure_ascii=False, indent=2)
 
 
+# 사람이 읽는 출력으로 바꾸되 심각도·호스트·규칙의 데이터 출처는 JSON과 같다.
 def render_md(result: dict, source: str = "") -> str:
     s = result["summary"]
     sc = result["severity_counts"]

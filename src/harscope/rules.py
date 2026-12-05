@@ -44,6 +44,7 @@ def analyze(entries: list[Entry], slow_ms: float = 1000, large_bytes: int = 1_00
     found: dict[str, list[dict]] = {r: [] for r in RULES}
 
     for e in entries:
+        # 판정은 시간·상태·크기 같은 모델 값을 읽고, 보고서에 넣는 주소는 마스킹된 표현만 사용한다.
         murl = mask_url(e.url)
         if e.time_ms >= slow_ms:
             sev = "HIGH" if e.time_ms >= slow_ms * 3 else "MEDIUM"
@@ -67,6 +68,7 @@ def analyze(entries: list[Entry], slow_ms: float = 1000, large_bytes: int = 1_00
                 "rule": "HS004", "severity": "LOW", "method": e.method, "url": murl,
                 "bytes": e.size, "message": "Cache-Control/Expires 없음"})
 
+    # GET 반복은 마스킹된 URL을 기준으로 묶는다. 민감값이 다른 주소도 같은 그룹으로 집계될 수 있다.
     repeats = Counter(mask_url(e.url) for e in entries if e.method == "GET")
     for url, n in repeats.items():
         if n >= repeat_min:
@@ -81,6 +83,7 @@ def analyze(entries: list[Entry], slow_ms: float = 1000, large_bytes: int = 1_00
         "HS004": lambda f: (-f["bytes"], f["url"]),
         "HS005": lambda f: (-f["count"], f["url"]),
     }
+    # 표시할 상위 건수로 자르기 전에 전체 심각도와 개수를 세므로 숨겨진 항목도 종료 기준에 포함된다.
     totals = {r: len(v) for r, v in found.items()}
     sev_counts = {"HIGH": 0, "MEDIUM": 0, "LOW": 0}
     for items in found.values():
@@ -91,6 +94,7 @@ def analyze(entries: list[Entry], slow_ms: float = 1000, large_bytes: int = 1_00
         items.sort(key=keys[rule])
         findings.extend(items[:top])
 
+    # 호스트별 시간은 합계를 먼저 계산한다. 이후 요청 수로 나눠 평균을 출력한다.
     hosts: dict[str, dict] = defaultdict(lambda: {"requests": 0, "bytes": 0, "time_ms": 0.0})
     for e in entries:
         h = hosts[_host(e.url)]

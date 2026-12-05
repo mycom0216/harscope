@@ -45,6 +45,7 @@ def _headers(items, where: str) -> list[tuple[str, str]]:
     return out
 
 
+# HAR 숫자는 bool이나 유한하지 않은 값도 들어올 수 있다. 필드 부재와 표현 범위 초과는 다르게 처리한다.
 def _num(value, default=0.0) -> float:
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         return default
@@ -72,9 +73,11 @@ def parse_har(data) -> list[Entry]:
         req = _object(e.get("request"), f"{where}.request")
         res = _object(e.get("response"), f"{where}.response")
         content = _object(res.get("content"), f"{where}.response.content")
+        # 전송 본문 크기를 우선 쓰고 양수가 아니면 content.size를 참고한다. 크기는 음수로 저장하지 않는다.
         body = _num(res.get("bodySize"), -1)
         size = body if body > 0 else max(_num(content.get("size"), 0), 0)
         resp_headers = _headers(res.get("headers"), f"{where}.response.headers")
+        # 캐시 헤더의 존재 판정에는 대소문자 정규화 맵을 사용한다. 원본 이름을 유지한 목록은 별도로 보존한다.
         lower = {k.lower(): v for k, v in resp_headers}
         entries.append(
             Entry(
