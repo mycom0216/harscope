@@ -11,6 +11,8 @@ SENSITIVE_HEADERS = frozenset(
 _SENSITIVE_PARAM = re.compile(r"(token|key|secret|passw|auth|sig|session|credential|jwt)", re.I)
 
 
+# HAR의 URL은 경로뿐 아니라 질의 문자열도 포함할 수 있습니다. 헤더를 가렸다고 URL까지 안전해지는 것은 아닙니다.
+# 새 출력 형식을 추가할 때는 URL과 헤더를 각각 마스킹한 결과를 사용해야 합니다.
 def mask_url(url: str) -> str:
     """쿼리의 민감 파라미터 값, userinfo, fragment 를 가린다."""
     try:
